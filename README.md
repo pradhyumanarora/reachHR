@@ -25,14 +25,16 @@ cleanly to its LinkedIn company slug:
 ```csv
 company,limit,linkedin_url
 Google,2,https://www.linkedin.com/company/google/
-Mastercard,4,https://www.linkedin.com/company/mastercard/
-Uber,,
+Amazon,2,https://www.linkedin.com/company/amazon/
 ```
+
+Copy `sample_companies.csv` to the ignored `companies.csv` file and add your
+private target list there.
 
 ## Preview first
 
 ```powershell
-python reach_hr.py companies.csv --per-company 3
+python reach_hr.py sample_companies.csv --per-company 3
 ```
 
 Preview mode prints the selected recruiters and notes without sending
@@ -54,7 +56,7 @@ filter.
 ## Send invitations
 
 ```powershell
-python reach_hr.py companies.csv --per-company 3 --send
+python reach_hr.py sample_companies.csv --per-company 3 --send
 ```
 
 Useful options:
