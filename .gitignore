@@ -1,0 +1,5 @@
+.chrome-profile/
+.venv/
+__pycache__/
+outreach_log.csv
+reach_hr.log
