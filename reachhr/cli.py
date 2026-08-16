@@ -12,7 +12,7 @@ from .activity import ActivityStore
 from .browser import build_driver, wait_for_login
 from .linkedin import process_company
 from .logging_config import configure_logging
-from .models import DEFAULT_NOTE, RunConfig
+from .models import CompanyTarget, DEFAULT_NOTE, RunConfig
 from .targets import load_targets
 
 
@@ -30,6 +30,12 @@ def parse_args() -> argparse.Namespace:
         type=int,
         default=3,
         help="Default invitation limit per company (default: 3).",
+    )
+    parser.add_argument(
+        "--rev",
+        dest="reverse",
+        action="store_true",
+        help="Process companies from the last CSV row to the first.",
     )
     parser.add_argument(
         "--location",
@@ -134,6 +140,7 @@ def main() -> int:
     except ValueError as exc:
         LOGGER.error("%s", exc)
         return 2
+    targets = _order_targets(targets, args.reverse)
 
     activity = ActivityStore(config.activity_log)
     contacted_profiles = activity.load_contacted_profiles()
@@ -181,6 +188,19 @@ def main() -> int:
                 driver.quit()
             except InvalidSessionIdException:
                 LOGGER.debug("Chrome session was already closed")
+
+
+def _order_targets(
+    targets: list[CompanyTarget], reverse: bool
+) -> list[CompanyTarget]:
+    if not reverse:
+        return targets
+    ordered = list(reversed(targets))
+    LOGGER.info(
+        "Reverse processing enabled; starting with '%s'",
+        ordered[0].company,
+    )
+    return ordered
 
 
 if __name__ == "__main__":

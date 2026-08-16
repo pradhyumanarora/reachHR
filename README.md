@@ -61,12 +61,19 @@ python reach_hr.py sample_companies.csv --per-company 3 --send
 
 Useful options:
 
+- `--rev` to process the final CSV row first
 - `--location India`
 - `--min-delay 5 --max-delay 10`
 - `--headless` after a login has been saved
 - `--note-template "Hi {first_name}, ... at {company} ..."`
 - `--debug` to show detailed diagnostics in the console
 - `--log-file .\logs\reach_hr.log` to choose the diagnostic log location
+
+For a long list that should run from bottom to top:
+
+```powershell
+python reach_hr.py companies.csv --rev --send
+```
 
 The script writes all previews, successful sends, and failures to
 `outreach_log.csv`. Previously sent profile URLs are skipped on later runs.
