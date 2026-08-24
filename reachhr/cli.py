@@ -5,8 +5,12 @@ import logging
 import sys
 from pathlib import Path
 
-from selenium.common.exceptions import InvalidSessionIdException
-from selenium.common.exceptions import NoSuchElementException, TimeoutException
+from selenium.common.exceptions import (
+    InvalidSessionIdException,
+    NoSuchElementException,
+    StaleElementReferenceException,
+    TimeoutException,
+)
 
 from .activity import ActivityStore
 from .browser import build_driver, wait_for_login
@@ -156,7 +160,12 @@ def main() -> int:
                 total += process_company(
                     driver, target, config, activity, contacted_profiles
                 )
-            except (NoSuchElementException, TimeoutException, ValueError) as exc:
+            except (
+                NoSuchElementException,
+                StaleElementReferenceException,
+                TimeoutException,
+                ValueError,
+            ) as exc:
                 failed_companies += 1
                 LOGGER.error(
                     "Skipping company '%s': %s", target.company, exc

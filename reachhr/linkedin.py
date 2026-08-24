@@ -140,8 +140,8 @@ def _resolve_company_page(
     WebDriverWait(driver, 20).until(
         EC.presence_of_element_located((By.CSS_SELECTOR, "main"))
     )
-    company_links = driver.find_elements(
-        By.CSS_SELECTOR, "main a[href*='/company/']"
+    company_links = WebDriverWait(driver, 20).until(
+        lambda current: _company_search_results(current) or False
     )
     if not company_links:
         raise NoSuchElementException(
@@ -150,7 +150,7 @@ def _resolve_company_page(
         )
 
     selected = _best_company_link(company_links, target.company)
-    company_url = _normalize_company_url(selected.get_attribute("href"))
+    company_url = _normalize_company_url(selected[1])
     LOGGER.info("Resolved company search result: %s", company_url)
     driver.get(company_url)
     _wait_for_company_page(driver, target.company)
@@ -192,12 +192,34 @@ def _wait_for_company_page(
         raise
 
 
+def _company_search_results(
+    driver: webdriver.Chrome,
+) -> list[tuple[str, str]]:
+    raw_results = driver.execute_script(
+        """
+        return [...document.querySelectorAll("main a[href*='/company/']")]
+            .map(link => ({
+                text: (link.innerText || '').trim(),
+                href: link.href || ''
+            }))
+            .filter(item => item.href);
+        """
+    )
+    unique: dict[str, str] = {}
+    for result in raw_results or []:
+        href = result.get("href", "")
+        text = result.get("text", "")
+        if href and (href not in unique or len(text) > len(unique[href])):
+            unique[href] = text
+    return [(text, href) for href, text in unique.items()]
+
+
 def _best_company_link(
-    links: list[WebElement], company: str
-) -> WebElement:
+    links: list[tuple[str, str]], company: str
+) -> tuple[str, str]:
     expected = re.sub(r"\W+", "", company.casefold())
     for link in links:
-        text = re.sub(r"\W+", "", link.text.casefold())
+        text = re.sub(r"\W+", "", link[0].casefold())
         if expected and expected in text:
             return link
     return links[0]
@@ -207,17 +229,21 @@ def _resolve_company_id(
     driver: webdriver.Chrome, company_url: str
 ) -> str:
     LOGGER.debug("Resolving company ID from %s", company_url)
-    employee_links = driver.find_elements(
-        By.CSS_SELECTOR, "a[href*='currentCompany']"
+    employee_links = driver.execute_script(
+        """
+        return [...document.querySelectorAll("a[href*='currentCompany']")]
+            .map(link => link.href || '')
+            .filter(Boolean);
+        """
     )
     preferred_links = [
         link
         for link in employee_links
-        if "origin=COMPANY_PAGE_CANNED_SEARCH" in (link.get_attribute("href") or "")
-        and "network=" not in (link.get_attribute("href") or "")
+        if "origin=COMPANY_PAGE_CANNED_SEARCH" in link
+        and "network=" not in link
     ]
     for link in preferred_links + employee_links:
-        company_ids = _company_ids_from_url(link.get_attribute("href") or "")
+        company_ids = _company_ids_from_url(link)
         if len(company_ids) == 1:
             company_id = company_ids[0]
             LOGGER.info("Resolved LinkedIn company ID: %s", company_id)
